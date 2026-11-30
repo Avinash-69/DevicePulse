@@ -172,6 +172,56 @@ export interface TelemetryIngestResult {
   alertsRaised: number;
 }
 
+// ---------------------------------------------------------------- simulator
+
+export interface StartSimulationRequest {
+  deviceCount: number;
+  intervalSeconds: number;
+  /** Zero runs until stopped. */
+  rounds: number;
+  temperatureMin: number;
+  temperatureMax: number;
+  anomalyProbability: number;
+  failureProbability: number;
+  batteryDrainPerReading: number;
+  randomSeed: number;
+}
+
+export type SimulatorState = 'Idle' | 'Starting' | 'Running' | 'Stopping' | 'Stopped' | 'Failed';
+
+export interface SimulatorRoundSample {
+  round: number;
+  at: string;
+  sent: number;
+  accepted: number;
+  rejected: number;
+  alertsRaised: number;
+  durationMs: number;
+}
+
+export interface SimulatorStatus {
+  state: SimulatorState;
+  settings: StartSimulationRequest | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  startedBy: string | null;
+  devices: number;
+  round: number;
+  readingsSent: number;
+  accepted: number;
+  duplicates: number;
+  rejected: number;
+  alertsRaised: number;
+  dropoutsSkipped: number;
+  readingsPerSecond: number;
+  lastRoundMs: number | null;
+  p50RoundMs: number | null;
+  p95RoundMs: number | null;
+  message: string | null;
+  /** The most recent rounds, oldest first. */
+  recentRounds: SimulatorRoundSample[];
+}
+
 export interface TelemetryTrendPoint {
   bucketStart: string;
   avgTemperature: number;

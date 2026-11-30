@@ -22,7 +22,7 @@ ASP.NET Core 10 · Angular 22 · SQL Server · EF Core
 | **Dashboard** | Fleet counters, temperature trend with min/max band, severity breakdown, distribution, "needs attention" list |
 | **Live updates** | SignalR push of alert and device-status changes; dashboard, alert list, device pages and the top bar refresh without a reload, falling back to polling while disconnected |
 | **Background work** | Offline detection sweeper, data retention worker |
-| **Simulator** | Separate console app driving a configurable virtual fleet, with measured throughput and latency output |
+| **Simulator** | Started and stopped from the Simulator page: presets, live throughput, latency and a per-round chart. A separate console app remains for external load tests |
 | **Engineering** | 155 backend tests, 30 frontend tests, ProblemDetails error contract, correlation IDs, rate limiting, health endpoints, Docker, CI |
 
 Not yet built: Redis, a message queue, Keycloak, multi-tenancy, and
@@ -84,6 +84,13 @@ Sign in with the seeded Super Admin (`setup-dev-secrets.ps1` prints the password
 change that password straight away.
 
 ### Option 3 — Generate load
+
+Open **Simulator**, pick a preset (or set devices, interval and rounds) and press **Start
+simulation**. It registers `SIM-` devices as needed and feeds their readings through the normal
+ingestion pipeline, so alerts, offline detection and the dashboard react as they would to real
+hardware. Needs the `simulator.manage` permission (Super Admin and Admin).
+
+To load-test the API over HTTP from outside the process instead, the console simulator is still there:
 
 ```bash
 cd backend/src/DevicePulse.Simulator
@@ -224,10 +231,14 @@ fleet would send 500 messages a second to every open dashboard. Delivery is queu
 path, so a slow browser cannot add latency to ingestion. Each connection joins only the groups its
 token's permissions allow, and the socket is closed when that token expires.
 
-**No Start button on the simulator page.** The simulator is a separate console application and
-the API has no endpoint that launches a process, so buttons there would be decoration. The page
-says so and offers what is real: a command builder, live ingestion state, and single-reading
-submission through the actual endpoint.
+**The simulator runs inside the API, not as a launched process.** The Start button runs the
+simulation as a background task in the API and hands its readings straight to the telemetry
+service, so they get the same validation, deduplication, alerting and live push as an HTTP
+request. Only the HTTP hop is skipped, which is why external load testing still uses the console
+app. One run at a time; it reports only as `SIM-` devices it registers itself, so simulated
+readings never land on a real device; each run tags its message ids, so a rerun with the same seed
+is not discarded as retries of the last one. Starting and stopping are audited against the user
+who did it, and shutting the API down stops a run cleanly.
 
 ---
 
@@ -268,6 +279,7 @@ Swagger UI is at `/swagger` in Development. All routes are versioned under `/api
 | Admin | `GET|POST /admin/users`, `PUT /{id}`, `PATCH /{id}/status`, `POST /{id}/reset-password`, `GET|POST /admin/roles`, `PUT /admin/roles/{id}/permissions`, `GET /admin/permissions` |
 | Audit | `GET /audit` (read-only) |
 | Dashboard | `GET /dashboard/summary` |
+| Simulator | `GET /simulator/status`, `POST /simulator/start`, `POST /simulator/stop` |
 | Health | `GET /health/live`, `/health/ready` |
 | Live | SignalR hub at `/hubs/live`, server-to-client only: `alertChanged`, `deviceStatusChanged` |
 
