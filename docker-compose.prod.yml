@@ -1,0 +1,40 @@
+# Production override. Layered on top of docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Adds Caddy as the only public entry point. It obtains and renews a Let's Encrypt certificate for
+# DOMAIN by itself, redirects HTTP to HTTPS, and forwards to nginx. Before the first start, DOMAIN's
+# DNS record must point at this host and ports 80 and 443 must be open: the certificate is issued
+# by proving control of the domain over port 80.
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    container_name: devicepulse-caddy
+    depends_on:
+      - web
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env, e.g. devicepulse.example.com}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env, for certificate expiry notices}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and the ACME account. Losing these means re-issuing, and Let's Encrypt rate
+      # limits repeated issuance for the same domain, so they live on a volume.
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+  # Nothing below is reachable from outside any more: Caddy is the front door.
+  web:
+    ports: !reset []
+
+  sql:
+    ports: !reset []
+
+volumes:
+  caddy-data:
+  caddy-config:

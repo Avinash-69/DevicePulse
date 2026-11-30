@@ -1,0 +1,14 @@
+# TLS termination for the production override (docker-compose.prod.yml).
+#
+# Caddy fetches and renews the certificate for {$DOMAIN} on its own and answers plain HTTP with a
+# redirect to HTTPS. It sets X-Forwarded-For to the connecting client and X-Forwarded-Proto to
+# https, which nginx turns into the client address and scheme the API sees.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:80
+}

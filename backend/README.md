@@ -74,6 +74,8 @@ Every section is bound to a typed options class and validated with `ValidateOnSt
 | `Security:AuthRequestsPerMinute` | `10` | Per client IP, on `/api/v1/auth/*`. |
 | `Security:IngestionRequestsPerMinute` | `3000` | Per device, on telemetry endpoints. |
 | `Security:AllowedCorsOrigins` | `[]` | Explicit allow-list. Empty means no cross-origin access — it fails closed. |
+| `Security:AllowSelfRegistration` | `false` | Opens `POST /auth/register` (Viewer role). `true` in Development. |
+| `Security:TrustForwardedHeaders` | `false` | Take client IP and scheme from `X-Forwarded-*`. Only behind a proxy that is the API's sole route in. |
 | `Database:ApplyMigrationsOnStartup` | `true` in Development | See the caveat below. |
 | `Database:SeedOnStartup` | `true` | Idempotent; fills in only what is missing. |
 | `Seed:SuperAdminEmail` | `superadmin@devicepulse.local` | |

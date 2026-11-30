@@ -54,6 +54,22 @@ public sealed class SecurityOptions
     public string[] AllowedCorsOrigins { get; set; } = [];
 
     /// <summary>
+    /// Whether POST /auth/register is open. Off unless configured: a self-registered account holds
+    /// Viewer, which reads the whole fleet, so on a public deployment an open endpoint hands that
+    /// to anyone who finds the URL. Accounts are then created by an administrator instead.
+    /// </summary>
+    public bool AllowSelfRegistration { get; set; }
+
+    /// <summary>
+    /// Whether to take the client address and scheme from X-Forwarded-For / X-Forwarded-Proto.
+    /// Required behind a reverse proxy, where every connection otherwise comes from the proxy:
+    /// the per-IP auth limit becomes one bucket shared by every user, and the audit trail records
+    /// the proxy's address. Must stay off when the API is reachable directly, because the headers
+    /// are then client-controlled and a caller could pick a fresh IP per request.
+    /// </summary>
+    public bool TrustForwardedHeaders { get; set; }
+
+    /// <summary>
     /// Requests per minute per client IP allowed against /api/v1/auth/*. Deliberately low:
     /// this is the credential-stuffing surface. Configurable rather than hardcoded so the
     /// integration suite can raise it — a test run makes far more login calls in a minute
