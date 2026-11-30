@@ -82,6 +82,21 @@ public sealed class SecurityHeadersTests
     }
 
     [Fact]
+    public async Task A_web_app_path_gets_the_spa_policy_not_the_api_deny_all()
+    {
+        SkipIfNoDatabase();
+
+        // When the API hosts the Angular build itself, pages and assets are served from paths
+        // like this. Under the API's deny-all policy they would load as a blank page.
+        var policy = Csp(await _factory.CreateClient().GetAsync("/devices/12"));
+
+        policy.Should().NotContain("default-src 'none'");
+        policy.Should().Contain("script-src 'self'");
+        policy.Should().Contain("connect-src 'self'");
+        policy.Should().Contain("frame-ancestors 'none'");
+    }
+
+    [Fact]
     public async Task The_swagger_document_and_its_assets_are_reachable()
     {
         SkipIfNoDatabase();

@@ -83,6 +83,27 @@ npm start
 Sign in with the seeded Super Admin (`setup-dev-secrets.ps1` prints the password once) and
 change that password straight away.
 
+### Azure App Service (one app)
+
+The API can serve the Angular build itself, so the whole site runs as a single App Service app
+with no nginx and no cross-origin setup. The live deployment uses a Free (F1) Linux plan and an
+Azure SQL Basic database.
+
+```powershell
+az login
+./deploy/azure/deploy.ps1 -AppName <app-name> -ResourceGroup <resource-group>
+```
+
+The script builds the SPA, publishes the API with the SPA in its `wwwroot`, and zip-deploys it.
+Configuration lives in the app's application settings: `ConnectionStrings__DevicePulseDb`,
+`Jwt__SigningKey`, the `Seed__SuperAdmin*` values, `Database__ApplyMigrationsOnStartup=true`
+and `Security__TrustForwardedHeaders=true`. The connection uses a contained database user with
+`db_owner` on the DevicePulse database only, not the server admin.
+
+On the Free plan the app sleeps when idle, so the first request afterwards takes a few seconds,
+and background work (offline detection, retention, a simulator run) pauses while it sleeps. CPU
+is capped at 60 minutes a day, so keep simulator runs small there.
+
 ### Option 3 — Generate load
 
 Open **Simulator**, pick a preset (or set devices, interval and rounds) and press **Start

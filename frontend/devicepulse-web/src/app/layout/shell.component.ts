@@ -203,7 +203,7 @@ interface NavItem {
       .sidebar {
         display: flex;
         flex-direction: column;
-        background: var(--panel);
+        background: var(--chrome);
         border-right: 1px solid var(--line);
         position: sticky;
         top: 0;
@@ -318,7 +318,7 @@ interface NavItem {
         align-items: center;
         height: var(--topbar-height);
         padding: 0 var(--sp-4) 0 var(--sp-3);
-        background: var(--panel);
+        background: var(--chrome);
         border-bottom: 1px solid var(--line);
         position: sticky;
         top: 0;

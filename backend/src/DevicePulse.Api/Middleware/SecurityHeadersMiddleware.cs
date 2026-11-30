@@ -3,7 +3,7 @@
 /// <summary>
 /// Standard security response headers (Appendix D.3).
 ///
-/// This is an API, not a site that serves HTML, so the set is deliberately small: the headers
+/// Mostly an API, so the set is deliberately small: the headers
 /// that matter here are the ones that stop a browser from reinterpreting a JSON response as
 /// something executable, and stop API responses from being cached where they should not be.
 /// HSTS is handled separately by UseHsts, which already knows about the development exemption.
@@ -34,6 +34,24 @@ public sealed class SecurityHeadersMiddleware
     /// <summary>Denies everything, which is correct for a response that is only ever JSON.</summary>
     private const string ApiContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
 
+    /// <summary>
+    /// For the Angular app, when the API serves it as well (single-app hosting). The same policy
+    /// nginx sends in the Docker setup: scripts from this origin only, inline styles because
+    /// Angular writes component styles into style elements, and connect-src 'self' for the API
+    /// and the live-update WebSocket.
+    /// </summary>
+    private const string SpaContentSecurityPolicy =
+        "default-src 'self'; " +
+        "script-src 'self'; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data:; " +
+        "font-src 'self'; " +
+        "connect-src 'self'; " +
+        "object-src 'none'; " +
+        "base-uri 'self'; " +
+        "form-action 'self'; " +
+        "frame-ancestors 'none'";
+
     private readonly RequestDelegate _next;
     private readonly bool _isDevelopment;
 
@@ -62,14 +80,22 @@ public sealed class SecurityHeadersMiddleware
             // CSP and from the no-store rule; API responses themselves must not be written to a
             // shared cache. The exemption is Development-only and path-scoped, because Swagger
             // is only mapped there.
-            var isSwagger = _isDevelopment && context.Request.Path.StartsWithSegments("/swagger");
+            var path = context.Request.Path;
+            var isSwagger = _isDevelopment && path.StartsWithSegments("/swagger");
+
+            // Everything outside the API's own prefixes is the web app: its pages, scripts and
+            // styles. Their caching is set where they are served (immutable hashed assets, an
+            // uncached index.html), so this only decides their policy.
+            var isApi = path.StartsWithSegments("/api") || path.StartsWithSegments("/health");
 
             // A restrictive CSP is cheap on the API itself precisely because it returns no
             // markup: nothing legitimate needs to load, so everything can be denied.
             headers["Content-Security-Policy"] =
-                isSwagger ? SwaggerContentSecurityPolicy : ApiContentSecurityPolicy;
+                isSwagger ? SwaggerContentSecurityPolicy
+                : isApi ? ApiContentSecurityPolicy
+                : SpaContentSecurityPolicy;
 
-            if (!isSwagger)
+            if (isApi)
                 headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
 
             return Task.CompletedTask;

@@ -114,18 +114,26 @@ $bp-sm: 600px;
 
   /* Surfaces. Warm paper greys rather than the cool blue-grey every component kit ships with:
      the console should read like a printed instrument log, not a template. */
-  --canvas: #f4f3ef;
-  --panel: #ffffff;
-  --panel-2: #f1f0eb;
-  --panel-3: #e6e4de;
+  /*
+   * Four distinct steps, back to front. The previous light theme had the page background 4%
+   * off white and panels at pure white, with the sidebar and top bar also pure white -- so
+   * most of the screen was one flat #ffffff plane. Removing shadows was right, but nothing
+   * replaced them as the separator. These steps do, and each is above the ~1.1 contrast ratio
+   * where a surface change becomes perceptible rather than theoretical.
+   */
+  --canvas: #e9e7df;      /* the page itself, clearly a tone */
+  --chrome: #f4f3ee;      /* sidebar and top bar, recessed behind the content */
+  --panel: #ffffff;       /* content surfaces: brightest, so they read as foreground */
+  --panel-2: #f5f4ef;     /* table headers, insets */
+  --panel-3: #e7e5dc;     /* hover and pressed */
   --panel-inverse: #1a1a19;
 
-  --line: #e2e0d9;        /* hairline between rows and sections */
-  --line-strong: #c9c6bd; /* control borders, where the edge must be findable */
+  --line: #d8d5cb;        /* hairline between rows and sections */
+  --line-strong: #bbb7ab; /* control borders, where the edge must be findable */
 
   --text: #1a1a19;
   --text-2: #5c5a54;      /* metadata, secondary columns */
-  --text-3: #8a877f;      /* timestamps, placeholders, disabled */
+  --text-3: #6b675e;      /* timestamps, placeholders, hints */
   --text-inverse: #f4f3ef;
 
   /* One accent, cobalt ink. It marks the active nav item, links, the focus ring and the primary
@@ -172,6 +180,7 @@ $bp-sm: 600px;
   color-scheme: dark;
 
   --canvas: #121211;
+  --chrome: #171716;
   --panel: #191918;
   --panel-2: #20201e;
   --panel-3: #2a2a27;
@@ -639,10 +648,10 @@ textarea {
   font: inherit;
   font-size: var(--fs-sm);
   color: var(--text);
-  background: var(--panel);
+  background: var(--panel-2);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
-  transition: border-color 0.1s ease, box-shadow 0.1s ease;
+  transition: background 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
 }
 
 textarea {
@@ -670,6 +679,7 @@ textarea::placeholder { color: var(--text-3); }
 input:focus,
 select:focus,
 textarea:focus {
+  background: var(--panel);
   border-color: var(--accent);
   outline: none;
   box-shadow: 0 0 0 3px var(--accent-wash);
@@ -686,7 +696,7 @@ textarea.invalid:focus { box-shadow: 0 0 0 3px var(--danger-wash); }
 input:disabled,
 select:disabled,
 textarea:disabled {
-  background: var(--panel-2);
+  background: var(--panel-3);
   color: var(--text-3);
   cursor: not-allowed;
 }
