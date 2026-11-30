@@ -11,6 +11,7 @@ using DevicePulse.Api.Services;
 using DevicePulse.Api.Services.Alerting;
 using DevicePulse.Api.Services.Configuration;
 using DevicePulse.Api.Services.Security;
+using DevicePulse.Api.Services.Simulation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -130,6 +131,10 @@ builder.Services.AddScoped<DatabaseSeeder>();
 
 builder.Services.AddHostedService<OfflineDetectionWorker>();
 builder.Services.AddHostedService<RetentionWorker>();
+
+// Singleton, because it owns the one simulator run; also hosted, so shutdown stops a run cleanly.
+builder.Services.AddSingleton<SimulatorRunner>();
+builder.Services.AddHostedService(services => services.GetRequiredService<SimulatorRunner>());
 
 // ---------------------------------------------------------------------------
 // Authentication — two schemes, deliberately separate (Appendix C item 3).

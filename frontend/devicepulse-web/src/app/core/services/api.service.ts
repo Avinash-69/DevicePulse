@@ -25,6 +25,8 @@ import {
   Role,
   Setting,
   SettingHistoryEntry,
+  SimulatorStatus,
+  StartSimulationRequest,
   TelemetryIngestRequest,
   TelemetryIngestResult,
   TelemetryReading,
@@ -124,6 +126,20 @@ export class ApiService {
 
   ingestTelemetry(request: TelemetryIngestRequest): Observable<TelemetryIngestResult> {
     return this.http.post<TelemetryIngestResult>(`${this.base}/telemetry/ingest`, request);
+  }
+
+  // ---------------------------------------------------------------- simulator
+
+  getSimulatorStatus(): Observable<SimulatorStatus> {
+    return this.http.get<SimulatorStatus>(`${this.base}/simulator/status`);
+  }
+
+  startSimulator(request: StartSimulationRequest): Observable<SimulatorStatus> {
+    return this.http.post<SimulatorStatus>(`${this.base}/simulator/start`, request);
+  }
+
+  stopSimulator(): Observable<SimulatorStatus> {
+    return this.http.post<SimulatorStatus>(`${this.base}/simulator/stop`, {});
   }
 
   // ---------------------------------------------------------------- alerts

@@ -153,6 +153,9 @@ public static class AuditActions
 
     public const string SettingChanged = "Setting.Changed";
 
+    public const string SimulatorStarted = "Simulator.Started";
+    public const string SimulatorStopped = "Simulator.Stopped";
+
     public const string DeviceTypeCreated = "DeviceType.Created";
     public const string DeviceTypeUpdated = "DeviceType.Updated";
     public const string LocationCreated = "Location.Created";
