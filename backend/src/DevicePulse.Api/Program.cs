@@ -436,6 +436,25 @@ else
     app.UseHttpsRedirection();
 }
 
+// Single-app hosting: when the Angular build ships in wwwroot (the App Service deployment), the
+// API serves it from the same origin. In the Docker setup nginx serves the SPA, wwwroot is absent
+// and none of this is registered.
+var spaIndexPath = app.Environment.WebRootPath is { } webRoot ? Path.Combine(webRoot, "index.html") : null;
+var serveSpa = spaIndexPath is not null && File.Exists(spaIndexPath);
+
+if (serveSpa)
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        // Built file names carry a content hash, so they can be cached for good; index.html
+        // cannot, or a browser keeps loading an old build that references chunks no longer here.
+        OnPrepareResponse = context => context.Context.Response.Headers.CacheControl =
+            context.File.Name == "index.html"
+                ? "no-store, no-cache, must-revalidate"
+                : "public, max-age=31536000, immutable"
+    });
+}
+
 app.UseCors(CorsPolicy);
 app.UseRateLimiter();
 
@@ -487,6 +506,28 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
         });
     }
 }).AllowAnonymous();
+
+if (serveSpa)
+{
+    // Client-side routing: a deep link such as /devices/12 is not a file, so it gets index.html and
+    // the Angular router resolves it. API paths are excluded, so a mistyped endpoint is still a 404
+    // rather than a page of HTML the client would fail to parse as JSON.
+    app.MapFallback(async context =>
+    {
+        var request = context.Request;
+
+        if (request.Path.StartsWithSegments("/api") || request.Path.StartsWithSegments("/health")
+            || !(HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method)))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+        await context.Response.SendFileAsync(spaIndexPath!);
+    }).AllowAnonymous();
+}
 
 // ---------------------------------------------------------------------------
 // Startup: migrate and seed.
