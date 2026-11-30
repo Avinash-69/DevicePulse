@@ -21,6 +21,7 @@ FROM nginx:1.27-alpine AS final
 # The default config does not know about client-side routing: a deep link such as /devices/12 is
 # not a file on disk, and nginx would answer 404.
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 
 COPY --from=build /app/dist/devicepulse-web/browser /usr/share/nginx/html
 

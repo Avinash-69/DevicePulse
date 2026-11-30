@@ -50,6 +50,9 @@ public sealed class AuthService : IAuthService
 
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
     {
+        if (!_security.AllowSelfRegistration)
+            throw new ForbiddenException("Self-registration is disabled. Ask an administrator for an account.");
+
         var email = Normalize(request.Email);
 
         if (await _db.Users.AnyAsync(u => u.Email == email, ct))

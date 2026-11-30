@@ -14,6 +14,7 @@ using DevicePulse.Api.Services.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -385,6 +386,28 @@ var app = builder.Build();
 // ---------------------------------------------------------------------------
 // Pipeline. Order matters more here than almost anywhere else in the app.
 // ---------------------------------------------------------------------------
+
+// Before everything that reads the client address or scheme: the rate limiter partitions on it,
+// the audit trail records it, and HTTPS redirection and HSTS decide on the scheme.
+if (securityOptions.TrustForwardedHeaders)
+{
+    var forwarded = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+
+        // One hop: nginx overwrites X-Forwarded-For with the address it resolved, so the last
+        // entry is the only one that was not supplied by the client.
+        ForwardLimit = 1
+    };
+
+    // The proxy's container address is assigned by Docker and not known in advance. Trusting any
+    // sender is safe only because the API is not published outside the compose network, which is
+    // why this whole block is opt-in.
+    forwarded.KnownIPNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+
+    app.UseForwardedHeaders(forwarded);
+}
 
 // First, so every later component — including the exception handler — shares one id.
 app.UseMiddleware<CorrelationIdMiddleware>();

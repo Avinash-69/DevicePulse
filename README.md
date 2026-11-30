@@ -42,6 +42,22 @@ docker compose up --build
 
 Open <http://localhost:8080>. The API is proxied under the same origin at `/api/v1`.
 
+### Production
+
+On a server with Docker, with DNS for your domain pointing at it and ports 80 and 443 open:
+
+```bash
+cp .env.example .env     # fill in every value, including DOMAIN and ACME_EMAIL
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+The production override puts Caddy in front: it obtains and renews a Let's Encrypt certificate
+for `DOMAIN`, redirects HTTP to HTTPS, and is the only container with published ports. SQL Server
+runs as Express, and the API connects as its own `devicepulse_app` login, which owns the
+DevicePulse database and nothing else; `sa` is used only by the one-shot `sql-init` container
+that creates that login. Self-registration is off, so accounts are created under
+Administration → Users. Sign in as the Super Admin from `.env` and change that password first.
+
 ### Option 2 — Locally
 
 Requires the .NET 10 SDK, Node 22.22.3+ / 24.15+ / 26+, and a reachable SQL Server.
@@ -278,5 +294,9 @@ comes from the credential, never from the request body.
 - **The in-memory settings cache is per-instance.** A write invalidates immediately, so the TTL
   only bounds staleness *between* instances — relevant once the API is scaled out, harmless
   while it is not. A distributed cache gets introduced when there is a measurement, not before.
-- **Docker images are built in CI but not pushed**, because there is no registry or environment
-  to deploy to yet. The step exists to prove the Dockerfiles still work.
+- **Docker images are built in CI but not pushed**, because there is no registry yet. The
+  production compose file builds them on the server instead.
+- **The SPA's Content-Security-Policy allows inline styles** (Angular writes component styles
+  into `<style>` elements) but no inline scripts, which is why the production build turns off
+  critical-CSS inlining: it adds an inline script that the policy would block, leaving the page
+  unstyled.

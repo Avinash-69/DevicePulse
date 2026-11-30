@@ -109,6 +109,10 @@ public sealed class DevicePulseApiFactory : WebApplicationFactory<Program>, IAsy
         ["Seed:SeedSampleData"] = "false",
         ["Security:AllowedCorsOrigins:0"] = "http://localhost:4200",
 
+        // Stated rather than inherited from appsettings.Development.json: the registration and
+        // role tests depend on it, and production defaults it off.
+        ["Security:AllowSelfRegistration"] = "true",
+
         // The suite signs in far more often per minute than any human, so the production auth
         // limit would reject tests for the wrong reason. The limiter still has its own test,
         // which sets a deliberately low limit.
